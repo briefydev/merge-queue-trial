@@ -1,0 +1,20 @@
+name: ci
+on:
+  pull_request:
+  merge_group:
+permissions: { contents: read }
+# One queue run at a time, and only the newest waiting one is kept: it holds every entry before it.
+concurrency:
+  group: "${{ github.event_name == 'merge_group' && 'merge-queue' || github.ref }}"
+  cancel-in-progress: ${{ github.event_name != 'merge_group' }}
+jobs:
+  landable:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - if: github.event_name == 'merge_group'
+        run: |
+          ls
+          sleep 60
+          test ! -f FAIL
