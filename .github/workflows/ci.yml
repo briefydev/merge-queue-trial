@@ -19,21 +19,3 @@ jobs:
           ls
           sleep 60
           test ! -f FAIL
-  # A red run cannot say which entry broke it while the runs set aside before it never reported: each of those whose
-  # queue branch still stands is started again and reports for itself.
-  retry-skipped:
-    needs: [landable]
-    if: ${{ always() && github.event_name == 'merge_group' && needs.landable.result == 'failure' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions: { actions: write, contents: read }
-    env: { GH_TOKEN: "${{ github.token }}" }
-    steps:
-      - run: |
-          gh run list -R "$GITHUB_REPOSITORY" --event merge_group --status cancelled --limit 100 --json databaseId,headBranch,attempt \
-            --jq '.[] | select(.attempt == 1) | "\(.databaseId) \(.headBranch)"' | while read -r id branch; do
-            if gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$branch" --silent 2>/dev/null; then
-              echo "starting again: run $id of $branch"
-              gh run rerun "$id" -R "$GITHUB_REPOSITORY" || echo "could not start run $id again"
-            fi
-          done
